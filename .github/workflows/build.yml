@@ -1,0 +1,31 @@
+name: Build UNICO OG IPA (unsigned)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned IPA
+        run: |
+          set -e
+          xcodebuild -project iOSWKWebViewAppTemplateCookiesWorkLikeACharm.xcodeproj -list
+          xcodebuild -project iOSWKWebViewAppTemplateCookiesWorkLikeACharm.xcodeproj \
+            -scheme iOSWKWebViewAppTemplateCookiesWorkLikeACharm \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+          APP=$(find build/Build/Products/Release-iphoneos -name "*.app" -maxdepth 1 | head -1)
+          mkdir -p Payload
+          cp -r "$APP" Payload/
+          zip -qr UNICO-OG.ipa Payload
+          ls -lh UNICO-OG.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UNICO-OG-IPA-sin-firmar
+          path: UNICO-OG.ipa
+          retention-days: 30
